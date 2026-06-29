@@ -1,244 +1,236 @@
 # MediCore
 
-MediCore is a frontend-focused healthcare SaaS dashboard built as part of a frontend engineering assignment. The goal wasn’t just to build screens, but to model how a real clinical operations tool would behave — from authentication and data flow to UX decisions and system boundaries.
+MediCore is a frontend-focused healthcare SaaS dashboard for clinical operations teams. It provides a secure sign-in experience, operational KPIs, patient management, analytics, and AI-assisted patient summaries — structured like a production app while running on simulated data for demo purposes.
 
-Live demo: https://medicore-bice.vercel.app/login
+**Live demo:** [medicore-bice.vercel.app/login](https://medicore-bice.vercel.app/login)
 
-You can log in using test credentials or Google sign-in.
+| Email | Password |
+|-------|----------|
+| `test@medicore.com` | `Test@1234` |
 
-Test credentials:
+Google sign-in is also supported when Firebase is configured.
 
-- Email: test@medicore.com
-- Password: Test@1234
-
----
-
-## Project overview
-
-The app simulates a care team dashboard where users can:
-
-- sign in securely
-- review operational metrics
-- explore patient data
-- switch between dense and readable views
-- generate AI-assisted summaries from patient context
-
-The focus was to keep it frontend-heavy while structuring it in a way that could scale into a production system without major rewrites.
+Demo login fields are **prefilled** on the sign-in page so recruiters can click **Sign in** immediately. To change or disable this, see [Demo login for recruiters](#demo-login-for-recruiters) below.
 
 ---
 
-## What’s implemented
+## What it does
+
+MediCore simulates a care-team dashboard where authenticated users can:
+
+- **Monitor operations** — view KPIs, recent activity, and quick actions on the dashboard
+- **Analyze trends** — explore admissions, departmental health, and recovery metrics with interactive charts
+- **Manage patients** — search, paginate, and switch between grid/list views; open a side panel for full records
+- **Add patients** — create new records with validation and toast feedback
+- **Generate AI summaries** — get Groq-powered clinical summaries from patient context inside the patient panel
+
+The UI emphasizes realistic loading states, empty states, error handling, and responsive layouts — not just static screens.
+
+---
+
+## Features
 
 ### Authentication
-
 - Firebase Authentication (email/password + Google)
-- Google sign-in supports both returning and first-time users through Firebase Authentication
-- Clean handling of loading and error states
-- No raw Firebase errors exposed to the UI
-
----
+- Session persistence and protected routes
+- User-friendly error messages (no raw Firebase errors in the UI)
 
 ### Dashboard
-
-- Operational KPIs with count-up animation
-- Recent activity feed
-- Quick actions
-- Skeleton loading aligned with final layout
-- Backed by a simulated API layer (not direct mock usage)
-
----
+- Animated KPI cards (patients, critical cases, appointments, recovery rate)
+- Recent activity feed and quick actions
+- Skeleton loaders that match final layout
 
 ### Analytics
-
-- Line, bar, and pie charts using Recharts
-- Derived + curated datasets for stability and realism
+- Line, bar, and pie charts (Recharts)
 - Date range controls
-- Structured layout that scales without clutter
-
----
+- Curated datasets for stable demo behavior
 
 ### Patient module
-
 - Grid and list view toggle
-- Debounced search
-- Pagination and rows-per-page control
-- Empty states (no dead screens)
-- Side panel for patient details
-- Add patient flow with feedback
-
----
+- Debounced search, pagination, rows-per-page control
+- Side panel with full patient details
+- Add-patient modal with form validation
 
 ### AI patient summary
-
-- Groq-powered summaries inside patient panel
-- Streaming responses in development
-- Serverless fallback in production (Vercel)
-- Abort support during generation
-- One-time generation guard to prevent repeated requests
-- Clean formatting (no raw markdown artifacts)
-
----
+- Groq (`llama-3.1-8b-instant`) summaries from patient data
+- Streaming responses in local development
+- Serverless JSON fallback in production (Vercel)
+- Abort support and one-time generation guard
 
 ### Notifications
-
-- Toast notifications for user actions (success / error / cancellation)
-- In-app notification store
-- Service worker for browser-level notifications
-
-Notification use cases include:
-
-- welcome-back notification after login
-- AI summary completion alerts
+- In-app toast notifications for actions (success, error, cancellation)
+- Browser notifications via service worker (e.g. welcome-back, AI summary complete)
 
 ---
 
-## Key decisions / architecture
+## Tech stack
 
-### Simulated API layer
-
-Instead of binding UI directly to mock data, I introduced small service functions for dashboard, analytics, and patient data.
-
-This keeps components closer to real-world structure and makes loading, caching, and error handling easier to reason about.
-
----
-
-### Lightweight caching & request deduplication
-
-The simulated data layer includes:
-
-- in-memory caching
-- shared pending request handling
-
-This is applied across dashboard, analytics, and patient data to avoid redundant calls and keep navigation responsive.
-
-The goal was to mimic real-world data fetching behavior without introducing heavier libraries like React Query.
+| Layer | Technologies |
+|-------|--------------|
+| Frontend | React 19, TypeScript, Vite, Tailwind CSS 4, Framer Motion |
+| Routing | React Router 7 |
+| State | Zustand |
+| Charts | Recharts |
+| Auth | Firebase Authentication |
+| AI | Groq SDK |
+| Dev server | Express (local AI proxy only) |
+| Deploy | Vercel |
 
 ---
 
-### Zustand for state management
+## Project structure
 
-Zustand is used for:
-
-- auth state
-- patient data
-- notifications
-- UI state (sidebar, theme)
-
-It keeps the store simple, avoids boilerplate, and scales well for this app size.
-
----
-
-### Avoiding unnecessary complexity
-
-The goal was to keep the system honest:
-
-- components are reusable but not over-abstracted
-- pages focus on composition
-- services handle data access
-- stores handle shared state
-
-No layers were added unless they solved a real problem.
+```
+medicore/
+├── api/                  # Vercel serverless AI endpoint (production)
+├── server/               # Local Express AI server (development)
+├── public/               # Static assets, service worker
+└── src/
+    ├── components/       # UI, layout, patient components
+    ├── hooks/            # Auth, patients, notifications, toasts
+    ├── pages/            # Dashboard, Analytics, Patients, Login
+    ├── services/         # Data layer, Firebase, AI, notifications
+    ├── store/            # Zustand stores (auth, patients, theme, etc.)
+    ├── types/            # Shared TypeScript types
+    └── utils/            # Helpers and validation
+```
 
 ---
 
-### AI summary: streaming implementation
+## Getting started
 
-The AI summary flow is implemented with streaming support during local development, with a serverless fallback in production.
+### Prerequisites
 
-1. The client sends patient data to `/api/ai-summary`
-2. In development, requests are proxied to a local Express server which streams responses from Groq
-3. In production (Vercel), the same endpoint is handled via a serverless function returning a JSON response
-4. The frontend supports both modes:
-   - progressive rendering when streaming is available
-   - standard response handling as a fallback
+- Node.js 18+
+- npm
+- A [Firebase](https://firebase.google.com/) project (for auth)
+- A [Groq](https://groq.com/) API key (for AI summaries)
 
-AbortController is used to allow users to stop generation mid-way.
-
----
-
-## What I focused on
-
-Most effort went into areas that usually separate polished apps from basic ones:
-
-- loading states that match layout (no layout jumps)
-- meaningful empty states
-- clear feedback after actions
-- responsive layouts that still feel intentional
-- friendly error handling (no backend noise in UI)
-
-On the performance side:
-
-- request deduplication
-- lightweight caching
-- debounced search
-- avoiding unnecessary refetches
-
----
-
-## Extras beyond assignment
-
-A few additions go beyond the base requirements:
-
-- AI streaming with abort support
-- prevention of repeated AI generation
-- formatting AI output for readability
-- toast + service worker notification integration
-- lightweight caching layer for dashboard, analytics, and patient data
-- improved UX around edge states and errors
-
----
-
-## Running the project
-
-Install dependencies:
+### Install
 
 ```bash
 npm install
 ```
 
-Add environment variables in `.env`:
+### Environment variables
 
-- Firebase config (client-side)
-- `GROQ_API_KEY`
+Create a `.env` file in the project root:
 
-Run locally:
+```env
+# Firebase (client — required for sign-in)
+VITE_FIREBASE_API_KEY=
+VITE_FIREBASE_AUTH_DOMAIN=
+VITE_FIREBASE_PROJECT_ID=
+VITE_FIREBASE_APP_ID=
+VITE_FIREBASE_MESSAGING_SENDER_ID=
+
+# Groq (server — required for AI summaries)
+GROQ_API_KEY=
+
+# Optional: local AI server port (default 8787)
+AI_SERVER_PORT=8787
+
+# Optional: demo login prefill for recruiters (enabled by default)
+VITE_PREFILL_DEMO_CREDS=true
+VITE_DEMO_EMAIL=test@medicore.com
+VITE_DEMO_PASSWORD=Test@1234
+```
+
+### Run locally
+
+Start both the Vite frontend and the local AI server (recommended):
 
 ```bash
 npm run dev:full
 ```
 
-This runs both the Vite app and the local AI server.
+Or run them separately:
+
+```bash
+npm run dev      # Frontend only (http://localhost:5173)
+npm run server   # AI server only (http://localhost:8787)
+```
+
+In development, Vite proxies `/api` requests to the local Express server for streaming AI responses.
+
+### Other scripts
+
+```bash
+npm run build    # Type-check and production build
+npm run preview  # Preview production build
+npm run lint     # ESLint
+```
 
 ---
 
-## Deployment notes
+## Architecture
 
-The app is deployed on Vercel.
+### Simulated API layer
 
-Since Vercel doesn’t run traditional Node servers:
+Dashboard, analytics, and patient data are fetched through service modules (`src/services/`) rather than being read directly from mocks in components. This mirrors a real backend integration and keeps loading, caching, and error handling consistent.
 
-- the AI endpoint is implemented as a serverless function in production
-- a local Express server is used only for development
+The data layer includes in-memory caching and request deduplication to avoid redundant calls during navigation.
 
-This keeps local development flexible while staying compatible with Vercel’s execution model.
+### State management
+
+[Zustand](https://github.com/pmndrs/zustand) stores handle:
+
+- Authentication session
+- Patient list and filters
+- Notifications and toasts
+- UI preferences (sidebar, theme)
+
+### AI summary flow
+
+```
+Client  →  POST /api/ai-summary  →  Groq API
+                │
+                ├─ Development: Express server (streaming text)
+                └─ Production:  Vercel serverless function (JSON)
+```
+
+1. The client sends patient context to `/api/ai-summary`.
+2. **Development:** Vite proxies to `server/ai-server.mjs`, which streams tokens from Groq.
+3. **Production:** `api/ai-summary.ts` runs as a serverless function and returns a complete summary as JSON.
+4. The frontend supports both streaming and non-streaming responses, with `AbortController` for cancellation.
 
 ---
 
-## Closing note
+## Demo login for recruiters
 
-If this were extended beyond assignment scope, the next step wouldn’t be adding more screens — it would be tightening the system:
+The login page prefills email and password so reviewers can sign in with one click. This is controlled in `src/pages/Login.tsx`:
 
-- stronger data layer consistency
-- test coverage around stores and flows
-- better form handling and validation
-- role-based access control
-- backend persistence and audit tracking
+```ts
+const prefillDemoCreds = import.meta.env.VITE_PREFILL_DEMO_CREDS !== "false";
 
-For this assignment, the focus was to keep it frontend-first, realistic, and maintainable without overengineering beyond what the scope actually required.
+const initialFormState = prefillDemoCreds
+  ? {
+      email: import.meta.env.VITE_DEMO_EMAIL ?? "test@medicore.com",
+      password: import.meta.env.VITE_DEMO_PASSWORD ?? "Test@1234",
+    }
+  : { email: "", password: "" };
+```
 
-The goal was to keep the system simple, but structured so it could evolve into a production setup without needing major refactors.
+| Variable | Default | Purpose |
+|----------|---------|---------|
+| `VITE_PREFILL_DEMO_CREDS` | enabled | Set to `false` to show empty login fields |
+| `VITE_DEMO_EMAIL` | `test@medicore.com` | Prefilled email |
+| `VITE_DEMO_PASSWORD` | `Test@1234` | Prefilled password |
+
+**On Vercel:** add these under Project → Settings → Environment Variables if you want custom demo creds, or leave them unset to use the defaults above.
+
+**Important:** The prefilled account must exist in your Firebase project (Authentication → Users). Create it with the same email/password if it is not there already.
 
 ---
 
-**Bhavsagar**
-Frontend Engineer
+The app is deployed on [Vercel](https://vercel.com/). Vercel does not run long-lived Node servers, so:
+
+- The AI endpoint is implemented as a serverless function in `api/ai-summary.ts`
+- The Express server in `server/` is used only for local development
+- Set `GROQ_API_KEY` and all `VITE_FIREBASE_*` variables in the Vercel project settings
+
+---
+
+## License
+
+Private project — not published to npm.

@@ -12,10 +12,17 @@ interface FormState {
   password: string;
 }
 
-const initialFormState: FormState = {
-  email: "",
-  password: "",
-};
+const prefillDemoCreds = import.meta.env.VITE_PREFILL_DEMO_CREDS !== "false";
+
+const initialFormState: FormState = prefillDemoCreds
+  ? {
+      email: import.meta.env.VITE_DEMO_EMAIL ?? "test@medicore.com",
+      password: import.meta.env.VITE_DEMO_PASSWORD ?? "Test@1234",
+    }
+  : {
+      email: "",
+      password: "",
+    };
 
 const emailPattern = /\S+@\S+\.\S+/;
 
